@@ -1,5 +1,10 @@
 2026-12-02  Stuart Caie <kyzer@cabextract.org.uk>
 
+	* examples/memlimit.c: an example of how to make an mspack_system
+	that limits how much memory can be used.
+
+2026-12-02  Stuart Caie <kyzer@cabextract.org.uk>
+
 	* cabd.c, chnd.c, oabd.c, system.c: realised a bug preventing one
 	intent of the mspack_system interface. open() and alloc() are passed
 	a struct mspack_system pointer for context, but various code copies

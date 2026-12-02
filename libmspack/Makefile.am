@@ -20,7 +20,8 @@ pkgconfig_DATA =        libmspack.pc
 
 noinst_LTLIBRARIES =    libmscabd.la libmschmd.la
 noinst_PROGRAMS =       examples/cabd_memory examples/cabrip examples/chmextract \
-                        examples/msexpand examples/multifh examples/oabextract \
+                        examples/memlimit examples/msexpand examples/multifh \
+                        examples/oabextract \
                         test/cabd_md5 test/chmd_find test/chmd_md5 test/chmd_order \
                         test/chminfo
 check_PROGRAMS =        test/cabd_test test/chmd_test test/kwajd_test
@@ -61,10 +62,12 @@ libmschmd_la_LDFLAGS =  -export-symbols-regex '^mspack_'
 
 examples_cabd_memory_SOURCES =  examples/cabd_memory.c libmscabd.la
 examples_cabd_memory_LDADD =    libmscabd.la
-examples_cabrip_SOURCES =       examples/cabrip.c libmspack.la
+examples_cabrip_SOURCES =       examples/cabrip.c libmscabd.la
 examples_cabrip_LDADD =         libmspack.la
-examples_chmextract_SOURCES =   examples/chmextract.c test/error.h libmspack.la
-examples_chmextract_LDADD =     libmspack.la
+examples_chmextract_SOURCES =   examples/chmextract.c test/error.h libmschmd.la
+examples_chmextract_LDADD =     libmschmd.la
+examples_memlimit_SOURCES =     examples/memlimit.c test/error.h test/readonly.h libmspack.la
+examples_memlimit_LDADD =       libmspack.la
 examples_msexpand_SOURCES =     examples/msexpand.c test/error.h libmspack.la
 examples_msexpand_LDADD =       libmspack.la
 examples_multifh_SOURCES =      examples/multifh.c libmscabd.la
