@@ -1144,12 +1144,13 @@ static int cabd_extract(struct mscab_decompressor *base,
     if (!self->d) return self->error = MSPACK_ERR_NOMEMORY;
     self->d->folder     = NULL;
     self->d->data       = NULL;
-    self->d->sys        = *sys;
-    self->d->sys.read   = &cabd_sys_read;
-    self->d->sys.write  = &cabd_sys_write;
     self->d->state      = NULL;
     self->d->infh       = NULL;
     self->d->incab      = NULL;
+
+    mspack_sys_override(sys, &self->d->sys);
+    self->d->sys.base.read  = &cabd_sys_read;
+    self->d->sys.base.write = &cabd_sys_write;
   }
 
   /* do we need to change folder or reset the current folder? */
@@ -1240,27 +1241,28 @@ static int cabd_extract(struct mscab_decompressor *base,
 static int cabd_init_decomp(struct mscab_decompressor_p *self, unsigned int ct)
 {
   struct mspack_file *fh = (struct mspack_file *) self;
+  struct mspack_system *sys = (struct mspack_system *) &self->d->sys;
 
   self->d->comp_type = ct;
 
   switch (ct & cffoldCOMPTYPE_MASK) {
   case cffoldCOMPTYPE_NONE:
     self->d->decompress = &noned_decompress;
-    self->d->state = noned_init(&self->d->sys, fh, fh, self->buf_size);
+    self->d->state = noned_init(sys, fh, fh, self->buf_size);
     break;
   case cffoldCOMPTYPE_MSZIP:
     self->d->decompress = &mszipd_decompress_wrapper;
-    self->d->state = mszipd_init(&self->d->sys, fh, fh, self->buf_size,
+    self->d->state = mszipd_init(sys, fh, fh, self->buf_size,
                                  self->fix_mszip);
     break;
   case cffoldCOMPTYPE_QUANTUM:
     self->d->decompress = &qtmd_decompress_wrapper;
-    self->d->state = qtmd_init(&self->d->sys, fh, fh, (int) (ct >> 8) & 0x1f,
+    self->d->state = qtmd_init(sys, fh, fh, (int) (ct >> 8) & 0x1f,
                                self->buf_size);
     break;
   case cffoldCOMPTYPE_LZX:
     self->d->decompress = &lzxd_decompress_wrapper;
-    self->d->state = lzxd_init(&self->d->sys, fh, fh, (int) (ct >> 8) & 0x1f, 0,
+    self->d->state = lzxd_init(sys, fh, fh, (int) (ct >> 8) & 0x1f, 0,
                                self->buf_size, (off_t)0,0);
     break;
   default:

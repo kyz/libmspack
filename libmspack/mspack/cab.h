@@ -98,7 +98,7 @@ struct mscabd_decompress_state {
   unsigned int offset;               /* uncompressed offset within folder    */
   unsigned int block;                /* which block are we decompressing?    */
   off_t outlen;                      /* cumulative sum of block output sizes */
-  struct mspack_system sys;          /* special I/O code for decompressor    */
+  struct mspack_system_o sys;        /* special I/O code for decompressor    */
   int comp_type;                     /* type of compression used by folder   */
   int (*decompress)(void *, off_t);  /* decompressor code                    */
   void *state;                       /* decompressor state                   */

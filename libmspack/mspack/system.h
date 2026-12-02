@@ -58,6 +58,16 @@ extern int mspack_sys_filelen(struct mspack_system *system,
 /* validates a system structure */
 extern int mspack_valid_system(struct mspack_system *sys);
 
+/* an overridden mspack_system */
+struct mspack_system_o {
+    struct mspack_system base; /* duplicate system that can be overridden */
+    struct mspack_system *orig; /* original system inherited from */
+};
+
+/* duplicates a mspack_system structure to allow overriding its functions */
+extern void mspack_sys_override(struct mspack_system *src,
+                                struct mspack_system_o *dest);
+
 #ifdef __cplusplus
 }
 #endif

@@ -926,10 +926,11 @@ static int chmd_extract(struct mschm_decompressor *base,
     self->d->chm       = chm;
     self->d->offset    = 0;
     self->d->state     = NULL;
-    self->d->sys       = *sys;
-    self->d->sys.write = &chmd_sys_write;
     self->d->infh      = NULL;
     self->d->outfh     = NULL;
+
+    mspack_sys_override(sys, &self->d->sys);
+    self->d->sys.base.write = &chmd_sys_write;
   }
 
   /* open input chm file if not open, or the open one is a different chm */
@@ -1179,8 +1180,10 @@ static int chmd_init_decomp(struct mschm_decompressor_p *self,
   length -= self->d->offset;
 
   /* initialise LZX stream */
-  self->d->state = lzxd_init(&self->d->sys, self->d->infh,
-                             (struct mspack_file *) self, window_bits,
+  self->d->state = lzxd_init((struct mspack_system *) &self->d->sys,
+                             self->d->infh,
+                             (struct mspack_file *) self,
+                             window_bits,
                              reset_interval / LZX_FRAME_SIZE,
                              4096, length, 0);
   if (!self->d->state) self->error = MSPACK_ERR_NOMEMORY;

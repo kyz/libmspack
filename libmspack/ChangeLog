@@ -1,3 +1,16 @@
+2026-12-02  Stuart Caie <kyzer@cabextract.org.uk>
+
+	* cabd.c, chnd.c, oabd.c, system.c: realised a bug preventing one
+	intent of the mspack_system interface. open() and alloc() are passed
+	a struct mspack_system pointer for context, but various code copies
+	the structure to override methods, so open() and alloc() couldn't
+	rely on 'self' being anything beyond struct mspack_system.
+
+	That's now fixed. Check mspack_version(MSPACK_VER_SYSTEM) >= 2
+	and you can reliably allocate a larger structure with struct
+	mspack_system as its base, and be guaranteed to get a pointer back
+	to that in your open() and alloc() functions.
+
 2026-11-11  Stuart Caie <kyzer@cabextract.org.uk>
 
 	* test/chminfo.c: add various guards to stop out-of-bounds reads

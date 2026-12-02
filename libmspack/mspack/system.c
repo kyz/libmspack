@@ -31,8 +31,13 @@ int mspack_version(int entity) {
    */
   case MSPACK_VER_MSOABD:
     return 2;
-  case MSPACK_VER_LIBRARY:
+  /* system version 1 -> 2 changes:
+   * - mspack_system::open and mspack_system::alloc always called with
+   *   their original 'self' pointers, never a copy
+   */
   case MSPACK_VER_SYSTEM:
+    return 2;
+  case MSPACK_VER_LIBRARY:
   case MSPACK_VER_MSSZDDD:
   case MSPACK_VER_MSKWAJD:
     return 1;
@@ -89,7 +94,27 @@ int mspack_sys_filelen(struct mspack_system *system,
   return MSPACK_ERR_OK;
 }
 
+/* passes through the original mspack_system to its open() function */
+static struct mspack_file *mso_open(struct mspack_system *self,
+                                    const char *filename, int mode)
+{
+    struct mspack_system_o *sys = (struct mspack_system_o *) self;
+    return self ? sys->orig->open(sys->orig, filename, mode) : NULL;
+}
 
+/* passes through the original mspack_system to its alloc() function */
+static void *mso_alloc(struct mspack_system *self, size_t bytes) {
+    struct mspack_system_o *sys = (struct mspack_system_o *) self;
+    return self ? sys->orig->alloc(sys->orig, bytes) : NULL;
+}
+
+/* duplicates a mspack_system structure to allow overriding its functions */
+void mspack_sys_override(struct mspack_system *src, struct mspack_system_o *dest) {
+     dest->base = *src;
+     dest->base.open = &mso_open;
+     dest->base.alloc = &mso_alloc;
+     dest->orig = src;
+}
 
 /* definition of mspack_default_system -- if the library is compiled with
  * MSPACK_NO_DEFAULT_SYSTEM, no default system will be provided. Otherwise,

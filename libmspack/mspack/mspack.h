@@ -290,7 +290,9 @@ struct mspack_system {
    *                 structure whose open() method is being called. If
    *                 this pointer is required by close(), read(), write(),
    *                 seek() or tell(), it should be stored in the result
-   *                 structure at this time.
+   *                 structure at this time. In version 1 this pointer would
+   *                 move but in version 2 it is always the value you
+   *                 initially passed when creating a compressor/decompressor.
    * @param filename the file to be opened. It is passed directly from the
    *                 library caller without being modified, so it is up to
    *                 the caller what this parameter actually represents.
@@ -413,6 +415,9 @@ struct mspack_system {
    *
    * @param self     a self-referential pointer to the mspack_system
    *                 structure whose alloc() method is being called.
+   *                 In version 1 this pointer would move but in version 2
+   *                 it is always the value you initially passed when
+   *                 creating a compressor/decompressor.
    * @param bytes    the number of bytes to allocate
    * @result a pointer to the requested number of bytes, or NULL if
    *         not enough memory is available
