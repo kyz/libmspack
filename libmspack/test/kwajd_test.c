@@ -9,6 +9,8 @@
 #include <string.h>
 #include <mspack.h>
 
+#include <md5_fh.h>
+
 #define __tf3(x) #x
 #define __tf2(x) __tf3(x)
 #define TESTFILE(fname) (__tf2(TEST_FILES) "/" fname)
@@ -25,7 +27,7 @@ void kwajd_open_test_01() {
     struct mskwaj_decompressor *kwajd;
     struct mskwajd_header *hdr;
 
-    TEST(kwajd = mspack_create_kwaj_decompressor(NULL));
+    TEST(kwajd = mspack_create_kwaj_decompressor(&read_files_write_md5));
 
     TEST(hdr = kwajd->open(kwajd, TESTFILE("f00.kwj")));
     TEST(hdr->filename == NULL);
@@ -114,6 +116,32 @@ void kwajd_open_test_01() {
     mspack_destroy_kwaj_decompressor(kwajd);
 }
 
+/* test decompression */
+void kwajd_decompress_test_01() {
+    struct mskwaj_decompressor *kwajd;
+    struct mskwajd_header *hdr;
+
+    TEST(kwajd = mspack_create_kwaj_decompressor(&read_files_write_md5));
+
+    /* test a good file decompresses correctly via extract() */
+    TEST(hdr = kwajd->open(kwajd, TESTFILE("good.kwj")));
+    TEST(kwajd->extract(kwajd, hdr, NULL) == MSPACK_ERR_OK);
+    kwajd->close(kwajd, hdr);
+    TEST(strcmp(md5_string, "a10216a96641634ccab81ebbdd0ff689") == 0);
+
+    /* also via decompress() */
+    TEST(kwajd->decompress(kwajd, TESTFILE("good.kwj"), NULL) == MSPACK_ERR_OK);
+    TEST(strcmp(md5_string, "a10216a96641634ccab81ebbdd0ff689") == 0);
+
+    /* test a bad file fails to decompress */
+    TEST(hdr = kwajd->open(kwajd, TESTFILE("bad-tree-types.kwj")));
+    TEST(kwajd->extract(kwajd, hdr, NULL) == MSPACK_ERR_DATAFORMAT);
+    kwajd->close(kwajd, hdr);
+    TEST(kwajd->decompress(kwajd, TESTFILE("bad-tree-types.kwj"), NULL) == MSPACK_ERR_DATAFORMAT);
+
+    mspack_destroy_kwaj_decompressor(kwajd);
+}
+
 int main() {
   int selftest;
 
@@ -121,6 +149,7 @@ int main() {
   TEST(selftest == MSPACK_ERR_OK);
 
   kwajd_open_test_01();
+  kwajd_decompress_test_01();
 
   printf("ALL %d TESTS PASSED.\n", test_count);
   return 0;

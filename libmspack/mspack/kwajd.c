@@ -541,6 +541,8 @@ static int lzh_read_lens(struct kwajd_stream *lzh,
             READ_BITS_SAFE(c, 4); lens[i] = c;
         }
         break;
+    default:
+        return MSPACK_ERR_DATAFORMAT;
     }
     STORE_BITS;
     return MSPACK_ERR_OK;

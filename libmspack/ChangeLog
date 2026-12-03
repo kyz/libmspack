@@ -1,3 +1,11 @@
+2026-12-03  Stuart Caie <kyzer@cabextract.org.uk>
+
+	* kwajd.c: reject invalid tree types, otherwise no code lengths
+	are set and make_decode_table() reads uninitialised memory.
+	Invariably the random contents fail to make a tree, but it's still
+	a memory error which can be seen with clang --fsanitize=memory.
+	Thanks to linn0x for the report.
+
 2026-12-02  Stuart Caie <kyzer@cabextract.org.uk>
 
 	* examples/memlimit.c: an example of how to make an mspack_system
