@@ -563,8 +563,12 @@ static int chmd_fast_find(struct mschm_decompressor *base,
         return MSPACK_ERR_OPEN;
     }
 
-    /* upper limit on how many chunks to read */
+    /* upper limit on how many chunks to read.  last_pmgl comes
+     * straight from the file header, so a bogus value must not be
+     * allowed to defeat the "search index loop detected" guard below.
+     */
     max_chunks = chm->last_pmgl - chm->first_pmgl + 3;
+    if (max_chunks > chm->num_chunks + 3) max_chunks = chm->num_chunks + 3;
 
     /* go through PMGI chunk hierarchy to reach PMGL chunk */
     if (chm->index_root < chm->num_chunks) {
