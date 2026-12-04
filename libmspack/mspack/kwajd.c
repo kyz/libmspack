@@ -418,6 +418,8 @@ static int kwajd_error(struct mskwaj_decompressor *base)
     err = lzh_read_lens(lzh, type, MAXSYMBOLS(tbl), &HUFF_LEN(tbl,0));  \
     if (err) return err;                                                \
     RESTORE_BITS;                                                       \
+    if (lzh->input_end && bits_left < lzh->input_end)                   \
+        return MSPACK_ERR_DATAFORMAT;                                   \
     if (make_decode_table(MAXSYMBOLS(tbl), TABLEBITS(tbl),              \
         &HUFF_LEN(tbl,0), &HUFF_TABLE(tbl,0)))                          \
         return MSPACK_ERR_DATAFORMAT;
@@ -453,7 +455,7 @@ static int lzh_decompress(struct kwajd_stream *lzh)
     memset(&lzh->window[0], LZSS_WINDOW_FILL, LZSS_WINDOW_SIZE);
 
     /* read 6 encoding types (for byte alignment) but only 5 are needed */
-    for (i = 0; i < 6; i++) READ_BITS_SAFE(types[i], 4);
+    for (i = 0; i < 6; i++) READ_BITS(types[i], 4);
 
     /* read huffman table symbol lengths and build huffman trees */
     BUILD_TREE(MATCHLEN1, types[0]);
@@ -518,19 +520,19 @@ static int lzh_read_lens(struct kwajd_stream *lzh,
         break;
 
     case 1:
-        READ_BITS_SAFE(c, 4); lens[0] = c;
+        READ_BITS(c, 4); lens[0] = c;
         for (i = 1; i < numsyms; i++) {
-                   READ_BITS_SAFE(sel, 1); if (sel == 0)  lens[i] = c;
-            else { READ_BITS_SAFE(sel, 1); if (sel == 0)  lens[i] = ++c;
-            else { READ_BITS_SAFE(c, 4);                  lens[i] = c; }}
+                   READ_BITS(sel, 1); if (sel == 0)  lens[i] = c;
+            else { READ_BITS(sel, 1); if (sel == 0)  lens[i] = ++c;
+            else { READ_BITS(c, 4);                  lens[i] = c; }}
         }
         break;
 
     case 2:
-        READ_BITS_SAFE(c, 4); lens[0] = c;
+        READ_BITS(c, 4); lens[0] = c;
         for (i = 1; i < numsyms; i++) {
-            READ_BITS_SAFE(sel, 2);
-            if (sel == 3) READ_BITS_SAFE(c, 4);
+            READ_BITS(sel, 2);
+            if (sel == 3) READ_BITS(c, 4);
             else c = (unsigned int) (c + sel-1);
             lens[i] = c;
         }
@@ -538,7 +540,7 @@ static int lzh_read_lens(struct kwajd_stream *lzh,
 
     case 3:
         for (i = 0; i < numsyms; i++) {
-            READ_BITS_SAFE(c, 4); lens[i] = c;
+            READ_BITS(c, 4); lens[i] = c;
         }
         break;
     default:

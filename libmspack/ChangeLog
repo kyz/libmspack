@@ -6,6 +6,9 @@
 	a memory error which can be seen with clang --fsanitize=memory.
 	Thanks to linn0x for the report.
 
+	* kwajd.c: same issue if reading code lengths runs out of bits.
+	Thanks to linn0x for the follow-up.
+
 2026-12-02  Stuart Caie <kyzer@cabextract.org.uk>
 
 	* examples/memlimit.c: an example of how to make an mspack_system

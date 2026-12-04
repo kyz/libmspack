@@ -139,6 +139,8 @@ void kwajd_decompress_test_01() {
     kwajd->close(kwajd, hdr);
     TEST(kwajd->decompress(kwajd, TESTFILE("bad-tree-types.kwj"), NULL) == MSPACK_ERR_DATAFORMAT);
 
+    TEST(kwajd->decompress(kwajd, TESTFILE("bad-code-lens.kwj"), NULL) == MSPACK_ERR_DATAFORMAT);
+
     mspack_destroy_kwaj_decompressor(kwajd);
 }
 
