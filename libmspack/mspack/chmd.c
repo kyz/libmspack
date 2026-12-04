@@ -381,9 +381,10 @@ static int chmd_read_headers(struct mspack_system *sys, struct mspack_file *fh,
   /* The chunk_cache data structure is not great; large values for num_chunks
    * or num_chunks*chunk_size can exhaust all memory. Until a better chunk
    * cache is implemented, put arbitrary limits on num_chunks and chunk size.
+   * Largest num_chunks seen in the wild is 160 (php_enhanced_en.chm)
    */
-  if (chm->num_chunks > 100000) {
-    D(("more than 100,000 chunks"))
+  if (chm->num_chunks > 1000) {
+    D(("more than 1000 chunks"))
     return MSPACK_ERR_DATAFORMAT;
   }
   if (chm->chunk_size > 8192) {
@@ -399,8 +400,19 @@ static int chmd_read_headers(struct mspack_system *sys, struct mspack_file *fh,
   if (chm->chunk_size != 4096) {
     sys->message(fh, "WARNING; chunk size is not 4096");
   }
+  if (chm->density != 2) {
+    sys->message(fh, "WARNING; density is not 2");
+  }
+  if (chm->density > 10) {
+    D(("chunk density over 10"))
+    return MSPACK_ERR_DATAFORMAT;
+  }
   if (chm->first_pmgl != 0) {
     sys->message(fh, "WARNING; first PMGL chunk is not zero");
+  }
+  if (chm->first_pmgl >= chm->num_chunks || chm->last_pmgl >= chm->num_chunks) {
+    D(("first or last PMGL chunk outside valid range"))
+    return MSPACK_ERR_DATAFORMAT;
   }
   if (chm->first_pmgl > chm->last_pmgl) {
     D(("first pmgl chunk is after last pmgl chunk"))

@@ -1,3 +1,25 @@
+2026-12-04  Stuart Caie <kyzer@cabextract.org.uk>
+
+	* chmd_read_headers(): add more validation of first_pmgl, last_pmgl,
+	num_chunks and density:
+
+	- limit maximum num_chunks from 100,000 to 1000. The highest seen
+	in the wild is 160. Limiting the maximum reduces the maximum number
+	of valid entries in a CHM file from about 130 million to 1.3 million,
+	which reduces the maximum memory needed by open(). This addresses
+	a concern over worst-case memory use reported by Alex Williams of
+	Pellera Technologies
+
+	- validate that first_pmgl and last_pmgl are less than num_chunks.
+	This addresses both memory use, and a way to make chmd_fast_find()
+	run for a long time by setting last_pmgl=0x7FFFFFF, reported by
+	luludawang187
+
+	- validate that density is <= 10. The only value seen in the
+	wild is density=2 (5 entries per QR), density=10 (1025 entries per
+	QR) is overkill when the most entries in a 4096 byte chunk is 679.
+	Thanks to Tnikko for the report.
+
 2026-12-03  Stuart Caie <kyzer@cabextract.org.uk>
 
 	* kwajd.c: reject invalid tree types, otherwise no code lengths
