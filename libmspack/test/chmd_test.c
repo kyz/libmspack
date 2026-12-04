@@ -29,6 +29,7 @@ void chmd_open_test_01() {
     unsigned int i;
     const char *files[] = {
         TESTFILE("cve-2017-6419-lzx-negative-spaninfo.chm"),
+        TESTFILE("cve-2018-14679-off-by-one.chm"),
     };
 
     TEST(chmd = mspack_create_chm_decompressor(NULL));
@@ -132,7 +133,6 @@ void chmd_search_test_01() {
         TESTFILE("cve-2015-4468-namelen-bounds.chm"),
         TESTFILE("cve-2015-4469-namelen-bounds.chm"),
         TESTFILE("cve-2015-4472-namelen-bounds.chm"),
-        TESTFILE("cve-2018-14679-off-by-one.chm"),
         TESTFILE("cve-2018-14682-unicode-u100.chm"),
         TESTFILE("cve-2019-1010305-name-overread.chm"),
     };
