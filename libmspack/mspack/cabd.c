@@ -767,17 +767,17 @@ static int cabd_find(struct mscab_decompressor_p *self, unsigned char *buf,
 
       /* bytes 8-11 are the overall length of the cabinet */
       case 8:  cablen_u32  = *p++;       state++; break;
-      case 9:  cablen_u32 |= *p++ << 8;  state++; break;
-      case 10: cablen_u32 |= *p++ << 16; state++; break;
-      case 11: cablen_u32 |= *p++ << 24; state++; break;
+      case 9:  cablen_u32 |= (unsigned int) *p++ << 8;  state++; break;
+      case 10: cablen_u32 |= (unsigned int) *p++ << 16; state++; break;
+      case 11: cablen_u32 |= (unsigned int) *p++ << 24; state++; break;
 
       /* we don't care about bytes 12-15 (see default: for action) */
 
       /* bytes 16-19 are the offset within the cabinet of the filedata */
       case 16: foffset_u32  = *p++;       state++; break;
-      case 17: foffset_u32 |= *p++ << 8;  state++; break;
-      case 18: foffset_u32 |= *p++ << 16; state++; break;
-      case 19: foffset_u32 |= *p++ << 24;
+      case 17: foffset_u32 |= (unsigned int) *p++ << 8;  state++; break;
+      case 18: foffset_u32 |= (unsigned int) *p++ << 16; state++; break;
+      case 19: foffset_u32 |= (unsigned int) *p++ << 24;
         /* now we have recieved 20 bytes of potential cab header. work out
          * the offset in the file of this potential cabinet */
         caboff = offset + (p - &buf[0]) - 20;
