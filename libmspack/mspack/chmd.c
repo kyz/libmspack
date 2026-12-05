@@ -1444,13 +1444,11 @@ static int read_off64(off_t *var, unsigned char *mem,
 }
 
 #if SIZEOF_OFF_T >= 8
-  /* 63 bits allowed: 9 * 7 bits/byte, last byte must be 0x00-0x7F */
+  /* 63 bits allowed: 9 * 7 bits/byte */
 # define ENCINT_MAX_BYTES 9
-# define ENCINT_BAD_LAST_BYTE 0x80
 #else
-  /* 31 bits allowed: 5 * 7 bits/byte, last byte must be 0x00-0x07 */
+  /* 31 bits allowed: 5 * 7 bits/byte (but not top 4 bits of 1st byte) */
 # define ENCINT_MAX_BYTES 5
-# define ENCINT_BAD_LAST_BYTE 0xF1
 #endif
 
 /***************************************
@@ -1463,19 +1461,23 @@ static off_t read_encint(const unsigned char **p, const unsigned char *end,
                          int *err)
 {
     off_t result = 0;
-    unsigned char c = 0x80;
-    int i = 0;
-    while ((c & 0x80) && (i++ < ENCINT_MAX_BYTES)) {
-        if (*p >= end) {
-            *err = 1;
-            return 0;
-        }
+    unsigned char c;
+    int i;
+    for (i = 0; i < ENCINT_MAX_BYTES; i++) {
+        if (*p >= end) goto error;
         c = *(*p)++;
+#if SIZEOF_OFF_T < 8
+        /* on last byte of 32-bit off_t, 0x1000000 << 7 == 0x80000000 */
+        if (i == 4 && result >= 0x1000000) goto error;
+#endif
         result = (result << 7) | (c & 0x7F);
+        if (!(c & 0x80)) return result;
     }
-    if (i == ENCINT_MAX_BYTES && (c & ENCINT_BAD_LAST_BYTE)) {
-        *err = 1;
-        return 0;
-    }
+    /* continuation bit set on the last byte is an error */
+    if (c & 0x80) goto error;
+
     return result;
+error:
+    *err = 1;
+    return 0;
 }
