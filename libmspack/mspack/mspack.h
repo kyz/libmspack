@@ -1741,9 +1741,28 @@ struct mslit_decompressor {
 /* TODO: DOCS */
 struct mshlpd_header {
   unsigned int version;
+  unsigned int timestamp;
   const char *filename;
+  const char *title;
   off_t length;
+  
   struct mshlpd_file *files;
+};
+
+#define MSHLPD_RECORD_TITLE (1)
+#define MSHLPD_RECORD_COPYRIGHT (2)
+#define MSHLPD_RECORD_CONTENTS (3)
+#define MSHLPD_RECORD_ICON (5)
+#define MSHLPD_RECORD_WINODW (6)
+#define MSHLPD_RECORD_CONFIG (4)
+#define MSHLPD_RECORD_CONFIG (4)
+#define MSHLPD_RECORD_CONFIG (4)
+
+struct mshlpd_record {
+  struct mshlpd_header *header;
+  struct mshlpd_record *next;
+  unsigned int type;
+  off_t offset;
 };
 
 struct mshlpd_file {

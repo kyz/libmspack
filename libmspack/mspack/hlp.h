@@ -49,6 +49,9 @@ struct mshlpd_header_p {
 	off_t first_page_offset;
 	void *page_buffer;
 	off_t page_buffer_sz;
+	
+	struct mshlpd_file *system_file;
+	unsigned short system_flags;
 };
 
 struct mshlp_decompressor_p {

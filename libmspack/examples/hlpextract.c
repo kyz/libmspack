@@ -16,7 +16,7 @@ int main(int argc, char *argv[]) {
 			struct mshlpd_file *cur;
 
 			for (cur = hlp->files; cur; cur = cur->next) {
-				printf("%s (%ld@%ld)\n", cur->filename, cur->length, cur->offset);
+
 			}
 
 			hlpd->close(hlpd, hlp);

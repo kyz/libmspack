@@ -239,6 +239,12 @@ static int hlpd_add_files(struct mspack_system *sys, struct mspack_file *fh, str
 					prev = cur;
 				}
 			}
+			
+			if (prev) {
+				if (!strcmp(prev->filename, "|SYSTEM")) {
+					hlp->system_file = prev;
+				}
+			}
 
             p += name_len + 1 + 4;
         }
@@ -321,6 +327,46 @@ static int hlpd_read_headers(struct mspack_system *sys, struct mspack_file *fh, 
 	err = hlpd_add_files(sys, fh, hlp);
 	if (err != MSPACK_ERR_OK) {
 		return err;
+	}
+	
+	/* Read system file */
+	if (!hlp->system_file) {
+		return MSPACK_ERR_DATAFORMAT;
+	}
+	
+    if (sys->seek(fh, hlp->system_file->offset, MSPACK_SYS_SEEK_START)) {
+		return MSPACK_ERR_SEEK;
+    }
+    
+	if (sys->read(fh, buf, 12) != 12) {
+		return MSPACK_ERR_READ;
+	}
+	
+	if (((short)EndGetI16(buf)) != 0x036C) {
+		return MSPACK_ERR_SIGNATURE;
+	}
+
+	hlp->base.version = (short)EndGetI16(buf+2);
+	hlp->base.timestamp = EndGetI32(buf+6);
+	hlp->system_flags = EndGetI32(buf+10);
+	
+	if (hlp->base.version <= 16) {		
+		hlp->base.title = NULL;		
+		if (!(hlp->base.title = (char*)sys->alloc(sys, hlp->system_file->length-12))) {
+			return MSPACK_ERR_NOMEMORY;
+		}
+		
+		if (sys->read(fh, (void*)hlp->base.title, hlp->system_file->length-12) != (hlp->system_file->length-12)) {
+			sys->free((void*)hlp->base.title);
+			hlp->base.title = NULL;
+			return MSPACK_ERR_READ;
+		}
+	} else {
+		if (sys->read(fh, buf, 4) != 4) {
+			return MSPACK_ERR_READ;
+		}
+
+		
 	}
 	
 	return MSPACK_ERR_OK;
