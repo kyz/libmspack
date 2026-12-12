@@ -264,6 +264,8 @@ static int kwajd_extract(struct mskwaj_decompressor *base,
     struct mskwaj_decompressor_p *self = (struct mskwaj_decompressor_p *) base;
     struct mspack_system *sys;
     struct mspack_file *fh, *outfh;
+    struct mspack_system_o out_sys;
+    struct mspack_file_counted out;
 
     if (!self) return MSPACK_ERR_ARGS;
     if (!hdr) return self->error = MSPACK_ERR_ARGS;
@@ -282,6 +284,9 @@ static int kwajd_extract(struct mskwaj_decompressor *base,
     }
 
     self->error = MSPACK_ERR_OK;
+    mspack_sys_count_writes(sys, &out_sys, &out, outfh);
+    sys = (struct mspack_system *) &out_sys;
+    outfh = (struct mspack_file *) &out;
 
     /* decompress based on format */
     if (hdr->comp_type == MSKWAJ_COMP_NONE ||
@@ -325,8 +330,17 @@ static int kwajd_extract(struct mskwaj_decompressor *base,
         self->error = MSPACK_ERR_DATAFORMAT;
     }
 
+    /* most methods have no end marker, so a truncated file only
+     * shows up as less output than the header says */
+    if (self->error == MSPACK_ERR_OK && (hdr->headers & MSKWAJ_HDR_HASLENGTH) &&
+        out.written < hdr->length)
+    {
+        self->error = MSPACK_ERR_READ;
+    }
+
     /* close output file */
-    sys->close(outfh);
+    sys = self->system;
+    sys->close(out.orig_file);
 
     return self->error;
 }

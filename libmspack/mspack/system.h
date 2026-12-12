@@ -68,6 +68,19 @@ struct mspack_system_o {
 extern void mspack_sys_override(struct mspack_system *src,
                                 struct mspack_system_o *dest);
 
+/* an output file that counts how many bytes were written to it */
+struct mspack_file_counted {
+    struct mspack_system *orig_sys;
+    struct mspack_file *orig_file;
+    off_t written;
+};
+
+/* sets up sys and out so that writes to out go to file and are counted */
+extern void mspack_sys_count_writes(struct mspack_system *src,
+                                    struct mspack_system_o *sys,
+                                    struct mspack_file_counted *out,
+                                    struct mspack_file *file);
+
 #ifdef __cplusplus
 }
 #endif
