@@ -144,6 +144,22 @@ void kwajd_decompress_test_01() {
     mspack_destroy_kwaj_decompressor(kwajd);
 }
 
+/* test truncated files fail to decompress instead of returning less data */
+void kwajd_decompress_test_02() {
+    struct mskwaj_decompressor *kwajd;
+    struct msszdd_decompressor *szddd;
+
+    TEST(kwajd = mspack_create_kwaj_decompressor(&read_files_write_md5));
+    TEST(kwajd->decompress(kwajd, TESTFILE("truncated.kwj"), NULL) == MSPACK_ERR_READ);
+    mspack_destroy_kwaj_decompressor(kwajd);
+
+    TEST(szddd = mspack_create_szdd_decompressor(&read_files_write_md5));
+    TEST(szddd->decompress(szddd, TESTFILE("good.szd"), NULL) == MSPACK_ERR_OK);
+    TEST(strcmp(md5_string, "2cdd59d24bc971afe61155fc3410e90a") == 0);
+    TEST(szddd->decompress(szddd, TESTFILE("truncated.szd"), NULL) == MSPACK_ERR_READ);
+    mspack_destroy_szdd_decompressor(szddd);
+}
+
 int main() {
   int selftest;
 
@@ -152,6 +168,7 @@ int main() {
 
   kwajd_open_test_01();
   kwajd_decompress_test_01();
+  kwajd_decompress_test_02();
 
   printf("ALL %d TESTS PASSED.\n", test_count);
   return 0;

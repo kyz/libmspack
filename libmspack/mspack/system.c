@@ -116,6 +116,27 @@ void mspack_sys_override(struct mspack_system *src, struct mspack_system_o *dest
      dest->orig = src;
 }
 
+/* writes to the original file and counts the bytes written */
+static int msc_write(struct mspack_file *file, void *buffer, int bytes) {
+    struct mspack_file_counted *out = (struct mspack_file_counted *) file;
+    int written = out->orig_sys->write(out->orig_file, buffer, bytes);
+    if (written > 0) out->written += written;
+    return written;
+}
+
+/* sets up sys and out so that writes to out go to file and are counted */
+void mspack_sys_count_writes(struct mspack_system *src,
+                             struct mspack_system_o *sys,
+                             struct mspack_file_counted *out,
+                             struct mspack_file *file)
+{
+    mspack_sys_override(src, sys);
+    sys->base.write = &msc_write;
+    out->orig_sys = src;
+    out->orig_file = file;
+    out->written = 0;
+}
+
 /* definition of mspack_default_system -- if the library is compiled with
  * MSPACK_NO_DEFAULT_SYSTEM, no default system will be provided. Otherwise,
  * an appropriate default system (e.g. the standard C library, or some native

@@ -184,6 +184,8 @@ static int szddd_extract(struct msszdd_decompressor *base,
     struct msszdd_decompressor_p *self = (struct msszdd_decompressor_p *) base;
     struct mspack_file *fh, *outfh;
     struct mspack_system *sys;
+    struct mspack_system_o out_sys;
+    struct mspack_file_counted out;
     off_t data_offset;
 
     if (!self) return MSPACK_ERR_ARGS;
@@ -204,10 +206,18 @@ static int szddd_extract(struct msszdd_decompressor *base,
     }
 
     /* decompress the data */
-    self->error = lzss_decompress(sys, fh, outfh, SZDD_INPUT_SIZE,
+    mspack_sys_count_writes(sys, &out_sys, &out, outfh);
+    self->error = lzss_decompress((struct mspack_system *) &out_sys, fh,
+                                  (struct mspack_file *) &out, SZDD_INPUT_SIZE,
                                   hdr->format == MSSZDD_FMT_NORMAL
                                   ? LZSS_MODE_EXPAND
                                   : LZSS_MODE_QBASIC);
+
+    /* LZSS has no end marker, so a truncated file only shows up as
+     * less output than the header says */
+    if (self->error == MSPACK_ERR_OK && out.written < hdr->length) {
+        self->error = MSPACK_ERR_READ;
+    }
 
     /* close output file */
     sys->close(outfh);
