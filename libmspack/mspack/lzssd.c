@@ -32,17 +32,23 @@
         system->free(window);                           \
         return MSPACK_ERR_WRITE;                        \
     }                                                   \
+    if (bytes_written) (*bytes_written)++;              \
 } while (0)
 
 int lzss_decompress(struct mspack_system *system,
                     struct mspack_file *input,
                     struct mspack_file *output,
                     int input_buffer_size,
+                    off_t *bytes_written,
                     int mode)
 {
     unsigned char *window, *inbuf, *i_ptr, *i_end;
     unsigned int pos, i, c, invert, mpos, len;
     int read;
+
+    if (bytes_written) {
+        *bytes_written = 0;
+    }
 
     /* check parameters */
     if (!system || input_buffer_size < 1 || (mode != LZSS_MODE_EXPAND &&

@@ -462,9 +462,11 @@ int mszipd_decompress(struct mszipd_stream *zip, off_t out_bytes) {
   return MSPACK_ERR_OK;
 }
 
-int mszipd_decompress_kwaj(struct mszipd_stream *zip) {
+int mszipd_decompress_kwaj(struct mszipd_stream *zip, off_t *bytes_written) {
     DECLARE_BIT_VARS;
     int i, error, block_len;
+
+    if (bytes_written) *bytes_written = 0;
 
     /* unpack blocks until block_len == 0 */
     for (;;) {
@@ -493,6 +495,8 @@ int mszipd_decompress_kwaj(struct mszipd_stream *zip) {
         /* write inflated block */
         if (zip->sys->write(zip->output, &zip->window[0], zip->bytes_output)
             != zip->bytes_output) return zip->error = MSPACK_ERR_WRITE;
+
+        if (bytes_written) *bytes_written += zip->bytes_output;
     }
     return MSPACK_ERR_OK;
 }

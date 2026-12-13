@@ -184,7 +184,7 @@ static int szddd_extract(struct msszdd_decompressor *base,
     struct msszdd_decompressor_p *self = (struct msszdd_decompressor_p *) base;
     struct mspack_file *fh, *outfh;
     struct mspack_system *sys;
-    off_t data_offset;
+    off_t data_offset, bytes_written;
 
     if (!self) return MSPACK_ERR_ARGS;
     if (!hdr)  return self->error = MSPACK_ERR_ARGS;
@@ -204,13 +204,21 @@ static int szddd_extract(struct msszdd_decompressor *base,
     }
 
     /* decompress the data */
-    self->error = lzss_decompress(sys, fh, outfh, SZDD_INPUT_SIZE,
+    self->error = lzss_decompress(sys, fh, outfh,
+                                  SZDD_INPUT_SIZE, &bytes_written,
                                   hdr->format == MSSZDD_FMT_NORMAL
                                   ? LZSS_MODE_EXPAND
                                   : LZSS_MODE_QBASIC);
 
     /* close output file */
     sys->close(outfh);
+
+    /* check length header against how much was output */
+    if (!self->error && hdr->length != bytes_written) {
+        sys->message(fh, "ERROR; expected %"LD" bytes but wrote %"LD" bytes",
+            hdr->length, bytes_written);
+        self->error = MSPACK_ERR_READ;
+    }
 
     return self->error;
 }

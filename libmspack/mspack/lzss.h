@@ -49,6 +49,8 @@ extern "C" {
  * @param output             an output stream to write the decoded data to.
  * @param input_buffer_size  the number of bytes to use as an input
  *                           bitstream buffer.
+ * @param bytes_written      a pointer to where the number of bytes decoded
+ *                           will be written (or NULL)
  * @param mode               one of #LZSS_MODE_EXPAND, #LZSS_MODE_MSHELP or
  *                           #LZSS_MODE_QBASIC
  * @return an error code, or MSPACK_ERR_OK if successful
@@ -57,6 +59,7 @@ extern int lzss_decompress(struct mspack_system *system,
                            struct mspack_file *input,
                            struct mspack_file *output,
                            int input_buffer_size,
+                           off_t *bytes_written,
                            int mode);
 
 #ifdef __cplusplus

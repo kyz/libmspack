@@ -35,7 +35,7 @@ static int kwajd_error(
 static struct kwajd_stream *lzh_init(
     struct mspack_system *sys, struct mspack_file *in, struct mspack_file *out);
 static int lzh_decompress(
-    struct kwajd_stream *kwaj);
+    struct kwajd_stream *kwaj, off_t *bytes_written);
 static void lzh_free(
     struct kwajd_stream *kwaj);
 static int lzh_read_lens(
@@ -264,6 +264,7 @@ static int kwajd_extract(struct mskwaj_decompressor *base,
     struct mskwaj_decompressor_p *self = (struct mskwaj_decompressor_p *) base;
     struct mspack_system *sys;
     struct mspack_file *fh, *outfh;
+    off_t bytes_written = 0;
 
     if (!self) return MSPACK_ERR_ARGS;
     if (!hdr) return self->error = MSPACK_ERR_ARGS;
@@ -299,6 +300,7 @@ static int kwajd_extract(struct mskwaj_decompressor *base,
                     self->error = MSPACK_ERR_WRITE;
                     break;
                 }
+                bytes_written += read;
             }
             if (read < 0) self->error = MSPACK_ERR_READ;
             sys->free(buf);
@@ -309,16 +311,20 @@ static int kwajd_extract(struct mskwaj_decompressor *base,
     }
     else if (hdr->comp_type == MSKWAJ_COMP_SZDD) {
         self->error = lzss_decompress(sys, fh, outfh, KWAJ_INPUT_SIZE,
-                                      LZSS_MODE_QBASIC);
+                                      &bytes_written, LZSS_MODE_QBASIC);
     }
     else if (hdr->comp_type == MSKWAJ_COMP_LZH) {
-        struct kwajd_stream *lzh = lzh_init(sys, fh, outfh);
-        self->error = (lzh) ? lzh_decompress(lzh) : MSPACK_ERR_NOMEMORY;
+        struct kwajd_stream *lzh;
+        self->error = ((lzh = lzh_init(sys, fh, outfh)))
+            ? lzh_decompress(lzh, &bytes_written)
+            : MSPACK_ERR_NOMEMORY;
         lzh_free(lzh);
     }
     else if (hdr->comp_type == MSKWAJ_COMP_MSZIP) {
-        struct mszipd_stream *zip = mszipd_init(sys,fh,outfh,KWAJ_INPUT_SIZE,0);
-        self->error = (zip) ? mszipd_decompress_kwaj(zip) : MSPACK_ERR_NOMEMORY;
+        struct mszipd_stream *zip;
+        self->error = ((zip = mszipd_init(sys, fh, outfh, KWAJ_INPUT_SIZE, 0)))
+            ? mszipd_decompress_kwaj(zip, &bytes_written)
+            : MSPACK_ERR_NOMEMORY;
         mszipd_free(zip);
     }
     else {
@@ -327,6 +333,15 @@ static int kwajd_extract(struct mskwaj_decompressor *base,
 
     /* close output file */
     sys->close(outfh);
+
+    /* if length header was set, check that against how much was output */
+    if (!self->error && (hdr->headers & MSKWAJ_HDR_HASLENGTH) &&
+        hdr->length != bytes_written)
+    {
+        sys->message(fh, "ERROR; expected %"LD" bytes but wrote %"LD" bytes",
+            hdr->length, bytes_written);
+        self->error = MSPACK_ERR_READ;
+    }
 
     return self->error;
 }
@@ -427,6 +442,7 @@ static int kwajd_error(struct mskwaj_decompressor *base)
 #define WRITE_BYTE do {                                                 \
     if (lzh->sys->write(lzh->output, &lzh->window[pos], 1) != 1)        \
         return MSPACK_ERR_WRITE;                                        \
+    (*bytes_written)++;                                                 \
 } while (0)
 
 static struct kwajd_stream *lzh_init(struct mspack_system *sys,
@@ -443,7 +459,7 @@ static struct kwajd_stream *lzh_init(struct mspack_system *sys,
     return lzh;
 }
 
-static int lzh_decompress(struct kwajd_stream *lzh)
+static int lzh_decompress(struct kwajd_stream *lzh, off_t *bytes_written)
 {
     DECLARE_HUFF_VARS;
     unsigned int types[6], i, j, pos = 0, len, offset, lit_run = 0;
@@ -453,6 +469,7 @@ static int lzh_decompress(struct kwajd_stream *lzh)
     INIT_BITS;
     RESTORE_BITS;
     memset(&lzh->window[0], LZSS_WINDOW_FILL, LZSS_WINDOW_SIZE);
+    *bytes_written = 0;
 
     /* read 6 encoding types (for byte alignment) but only 5 are needed */
     for (i = 0; i < 6; i++) READ_BITS(types[i], 4);

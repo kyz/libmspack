@@ -1,5 +1,13 @@
 2026-12-13  Stuart Caie <kyzer@cabextract.org.uk>
 
+	* kwajd_decompress(), szddd_decompress(): If decompressing an SZDD
+	or KWAJ file does not result in as many unpacked bytes as expected
+	from the header (if the header value was non-zero), print an error
+	message and return MSPACK_ERR_READ. Thanks to OneCircuitForge
+	for the report.
+
+2026-12-13  Stuart Caie <kyzer@cabextract.org.uk>
+
 	* oabd.c: the mspack_system_override change made last week was
 	missing from one of two callsites in oabd.c. Thanks to
 	Ugur Celik for reporting it.
