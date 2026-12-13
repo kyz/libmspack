@@ -1,3 +1,9 @@
+2026-12-13  Stuart Caie <kyzer@cabextract.org.uk>
+
+	* oabd.c: the mspack_system_override change made last week was
+	missing from one of two callsites in oabd.c. Thanks to
+	Ugur Celik for reporting it.
+
 2026-12-04  Stuart Caie <kyzer@cabextract.org.uk>
 
 	* read_encint(): simplified, fixed bad logic. For 32-bit off_t,

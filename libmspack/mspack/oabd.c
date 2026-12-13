@@ -246,7 +246,7 @@ static int oabd_decompress_incremental(struct msoab_decompressor *_self,
   unsigned char hdrbuf[patchhead_SIZEOF];
   unsigned int block_max, target_size;
   struct lzxd_stream *lzx = NULL;
-  struct mspack_system oabd_sys;
+  struct mspack_system_o oabd_sys;
   struct oabd_file in_ofh, out_ofh;
   unsigned int window_bits, window_size;
   int ret = MSPACK_ERR_OK;
@@ -296,9 +296,9 @@ static int oabd_decompress_incremental(struct msoab_decompressor *_self,
     goto out;
   }
 
-  oabd_sys = *sys;
-  oabd_sys.read = oabd_sys_read;
-  oabd_sys.write = oabd_sys_write;
+  mspack_sys_override(sys, &oabd_sys);
+  oabd_sys.base.read = oabd_sys_read;
+  oabd_sys.base.write = oabd_sys_write;
 
   in_ofh.orig_sys = sys;
   in_ofh.orig_file = infh;
@@ -335,8 +335,10 @@ static int oabd_decompress_incremental(struct msoab_decompressor *_self,
     in_ofh.available = blk_csize;
     out_ofh.crc = 0xffffffff;
 
-    lzx = lzxd_init(&oabd_sys, (void *)&in_ofh, (void *)&out_ofh, window_bits,
-                    0, 4096, blk_dsize, 1);
+    lzx = lzxd_init((struct mspack_system *) &oabd_sys,
+                    (struct mspack_file *) &in_ofh,
+                    (struct mspack_file *) &out_ofh,
+                    window_bits, 0, self->buf_size, blk_dsize, 1);
     if (!lzx) {
       ret = MSPACK_ERR_NOMEMORY;
       goto out;
