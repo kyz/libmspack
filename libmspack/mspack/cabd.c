@@ -1155,7 +1155,7 @@ static int cabd_extract(struct mscab_decompressor *base,
 
   /* do we need to change folder or reset the current folder? */
   if ((self->d->folder != fol) || (self->d->offset > file->offset) ||
-      !self->d->state)
+      !self->d->state || !self->d->infh)
   {
     /* free any existing decompressor */
     cabd_free_decomp(self);
