@@ -569,6 +569,52 @@ void cabd_extract_test_04() {
     mspack_destroy_cab_decompressor(cabd);
 }
 
+/* A cabinet with two files in the same folder. The folder declares two
+ * data blocks, but its first block is an incomplete split block
+ * (uncompressed size 0) and there is no next cabinet, so extracting the
+ * first file fails after closing the folder input handle.
+ */
+static const unsigned char block_split_missing_next_cab[] = {
+    0x4d, 0x53, 0x43, 0x46, 0x00, 0x00, 0x00, 0x00, 0x58, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x2c, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x03, 0x01, 0x01, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x50, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x05, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x61, 0x00, 0x05, 0x00, 0x00, 0x00, 0x05, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x62, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00,
+};
+
+/* test that a failed extraction that closed the input handle does not
+ * leave stale decompressor state for the next extraction from that folder */
+void cabd_extract_test_05() {
+    const char *tmpname = "cabd-block-split-missing-next.cab";
+    struct mscab_decompressor *cabd;
+    struct mscabd_cabinet *cab;
+    FILE *f;
+
+    TEST(f = fopen(tmpname, "wb"));
+    TEST(fwrite(block_split_missing_next_cab, 1,
+                sizeof(block_split_missing_next_cab), f) ==
+         sizeof(block_split_missing_next_cab));
+    fclose(f);
+
+    TEST(cabd = mspack_create_cab_decompressor(&read_files_write_md5));
+    TEST(cab = cabd->open(cabd, tmpname));
+    TEST(cab->files != NULL);
+
+    /* first file fails with a data format error, closing the input file */
+    TEST(cabd->extract(cabd, cab->files, NULL) == MSPACK_ERR_DATAFORMAT);
+
+    /* second file is in the same folder. The decompressor must be
+     * reinitialized instead of calling read() with a NULL input handle */
+    TEST(cabd->extract(cabd, cab->files->next, NULL) == MSPACK_ERR_DATAFORMAT);
+
+    cabd->close(cabd, cab);
+    mspack_destroy_cab_decompressor(cabd);
+    remove(tmpname);
+}
+
 int main() {
     int selftest;
 
@@ -597,6 +643,7 @@ int main() {
     cabd_extract_test_02();
     cabd_extract_test_03();
     cabd_extract_test_04();
+    cabd_extract_test_05();
 
     printf("ALL %d TESTS PASSED.\n", test_count);
     return 0;
