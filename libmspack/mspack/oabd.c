@@ -217,8 +217,10 @@ static int oabd_decompress(struct msoab_decompressor *_self, const char *input,
       if (ret) goto out;
 
       if (out_ofh.crc != blk_crc) {
+#ifndef FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION
         ret = MSPACK_ERR_CHECKSUM;
         goto out;
+#endif
       }
     }
     target_size -= blk_dsize;
@@ -359,8 +361,10 @@ static int oabd_decompress_incremental(struct msoab_decompressor *_self,
     if (ret) goto out;
 
     if (out_ofh.crc != blk_crc) {
+#ifndef FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION
       ret = MSPACK_ERR_CHECKSUM;
       goto out;
+#endif
     }
 
     target_size -= blk_dsize;

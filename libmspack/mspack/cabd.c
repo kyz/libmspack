@@ -1427,7 +1427,9 @@ static int cabd_sys_read_block(struct mspack_system *sys,
     if ((cksum = EndGetI32(&hdr[cfdata_CheckSum]))) {
       unsigned int sum2 = cabd_checksum(d->i_end, (unsigned int) len, 0);
       if (cabd_checksum(&hdr[4], 4, sum2) != cksum) {
+#ifndef FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION
         if (!ignore_cksum) return MSPACK_ERR_CHECKSUM;
+#endif
         sys->message(d->infh, "WARNING; bad block checksum found");
       }
     }
