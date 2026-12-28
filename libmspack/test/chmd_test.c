@@ -207,6 +207,36 @@ void chmd_extract_test_01() {
     mspack_destroy_chm_decompressor(chmd);
 }
 
+/* check extracting files with the largest possible offsets and lengths
+ * gives an error rather than overflowing off_t (run with UBSan to see) */
+void chmd_extract_test_02() {
+    struct mschm_decompressor *chmd;
+    struct mschmd_header *chm;
+    struct mschmd_file *f;
+    unsigned int i;
+    const char *files[] = {
+#if SIZEOF_OFF_T >= 8
+        TESTFILE("encints-64bit-offsets.chm"),
+        TESTFILE("encints-64bit-lengths.chm"),
+        TESTFILE("encints-64bit-both.chm"),
+#endif
+        TESTFILE("encints-32bit-offsets.chm"),
+        TESTFILE("encints-32bit-lengths.chm"),
+        TESTFILE("encints-32bit-both.chm"),
+    };
+
+    TEST(chmd = mspack_create_chm_decompressor(&read_files_write_md5));
+    for (i = 0; i < (sizeof(files)/sizeof(char *)); i++) {
+        TEST(chm = chmd->open(chmd, files[i]));
+        for (f = chm->files; f; f = f->next) {
+            if (f->length > 0) {
+                TEST(chmd->extract(chmd, f, NULL) != MSPACK_ERR_OK);
+            }
+        }
+        chmd->close(chmd, chm);
+    }
+    mspack_destroy_chm_decompressor(chmd);
+}
 
 int main() {
   int selftest;
@@ -221,6 +251,7 @@ int main() {
   chmd_search_test_01();
   chmd_search_test_02();
   chmd_extract_test_01();
+  chmd_extract_test_02();
 
   printf("ALL %d TESTS PASSED.\n", test_count);
   return 0;

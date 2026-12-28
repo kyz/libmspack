@@ -12,6 +12,13 @@
 #include <system.h>
 #include <chm.h>
 
+/* the largest value an off_t can hold */
+#if SIZEOF_OFF_T >= 8
+# define CHM_OFF_MAX ((off_t) 0x7FFFFFFFFFFFFFFFLL)
+#else
+# define CHM_OFF_MAX ((off_t) 0x7FFFFFFF)
+#endif
+
 /* prototypes */
 static struct mschmd_header * chmd_open(
   struct mschm_decompressor *base, const char *filename);
@@ -971,8 +978,10 @@ static int chmd_extract(struct mschm_decompressor *base,
 
   switch (file->section->id) {
   case 0: /* Uncompressed section file */
-    /* simple seek + copy */
-    if (sys->seek(self->d->infh, chm->sec0.offset + file->offset,
+    /* simple seek + copy. The offset comes from the directory and can be
+     * as large as off_t allows, so check the addition cannot overflow */
+    if (file->offset > (CHM_OFF_MAX - chm->sec0.offset) ||
+        sys->seek(self->d->infh, chm->sec0.offset + file->offset,
                   MSPACK_SYS_SEEK_START))
     {
       self->error = MSPACK_ERR_SEEK;
@@ -981,6 +990,8 @@ static int chmd_extract(struct mschm_decompressor *base,
       unsigned char buf[512];
       off_t length = file->length;
       off_t maxlen = chm->length - sys->tell(self->d->infh);
+      /* negative if the file starts after the declared end of the CHM */
+      if (maxlen < 0) maxlen = 0;
       if (length > maxlen) {
         sys->message(fh, "WARNING; file is %" LD " bytes longer than CHM file",
                      length - maxlen);
